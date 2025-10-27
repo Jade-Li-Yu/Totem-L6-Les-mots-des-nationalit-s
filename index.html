@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pays & Nationalités </title>
+<style>
+  :root{
+    --bg1:#f0f4ff;--bg2:#e6fffa;--card:#fff;--ink:#0f172a;--muted:#64748b;
+    --ok:#10b981;--bad:#ef4444;--brand:#2563eb;--shadow:0 10px 28px rgba(15,23,42,.12);
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));
+       font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:var(--ink);padding:18px}
+  h1{color:#2563eb;margin:.2rem 0 0}
+  .sub{color:var(--muted);margin:.25rem 0 1rem}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0 14px}
+  .tab{padding:10px 14px;border-radius:12px;background:#e2e8f0;cursor:pointer}
+  .tab.active{background:#2563eb;color:#fff}
+  .toolbar{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+  .switch{display:inline-flex;gap:8px;align-items:center;background:var(--card);padding:8px 12px;border-radius:999px;box-shadow:var(--shadow)}
+  .btn{background:var(--brand);color:#fff;border:none;border-radius:10px;padding:10px 16px;cursor:pointer}
+  .btn:hover{filter:brightness(.95)}
+  select,input[type="number"]{padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff}
+  .container{display:flex;justify-content:space-around;flex-wrap:wrap;gap:16px;margin-top:10px}
+  .list{width:min(620px,46%);background:var(--card);padding:14px;border-radius:var(--radius);box-shadow:var(--shadow)}
+  .list h2{margin:.2rem 0 .6rem;color:#0f766e;text-align:center}
+  .continent-title{font-weight:700;padding:6px 12px;border-radius:10px;color:#fff;margin:6px 4px 8px;text-align:left}
+  .Europe{background:#2563eb;}
+  .Asie{background:#16a34a;}
+  .Afrique{background:#f59e0b;}
+  .Amérique{background:#dc2626;}
+  .row{display:flex;align-items:center;gap:8px;margin:4px 0}
+  .speak{border:none;background:#eef2ff;border-radius:10px;padding:4px 8px;cursor:pointer}
+  .speak:hover{background:#e0e7ff}
+  .cn{display:none;color:#0f766e;font-size:.9rem;margin-left:6px}
+  .item,.dropzone{background:#f8fafc;border:2px dashed #94a3b8;border-radius:12px;padding:6px 10px;margin:4px 0;transition:.2s;min-height:38px}
+  .item{cursor:grab}
+  .item:hover{background:#e0f2fe}
+  .dropzone{display:flex;align-items:center;justify-content:space-between}
+  .correct{background:#d1fae5 !important;border-color:var(--ok)!important}
+  .wrong{background:#fee2e2 !important;border-color:var(--bad)!important}
+  #scoreA{font-weight:600}
+  @media (max-width:900px){.list{width:100%}}
+  /* Quiz */
+  #modeB{display:none}
+  .quiz-card{background:var(--card);box-shadow:var(--shadow);border-radius:16px;padding:16px;max-width:980px;margin:0 auto}
+  .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+  .choice{padding:12px;border:2px solid #cbd5e1;border-radius:12px;background:#f8fafc;cursor:pointer;text-align:center}
+  .choice:hover{background:#e2e8f0}
+  .choice.correct{border-color:var(--ok);background:#d1fae5}
+  .choice.wrong{border-color:var(--bad);background:#fee2e2}
+  .rowmeta{display:flex;gap:10px;align-items:center;justify-content:center;margin:.2rem 0 .4rem;color:#64748b}
+  .pill{background:#e2e8f0;border-radius:999px;padding:4px 10px}
+</style>
+</head>
+<body>
+  <h1>🌍 Pays & Nationalités — 词汇游戏</h1>
+  <p class="sub"> </p>
+
+  <!-- 全局控件（法语大洲筛选，其它中文保留） -->
+  <div class="toolbar">
+    <label class="switch"><input type="checkbox" id="toggleCN" /> <span>显示中文提示</span></label>
+    <label>Filtrer par continent :
+      <select id="regionFilter">
+        <option value="all">Tous les continents</option>
+        <option value="Europe">Europe</option>
+        <option value="Asie">Asie</option>
+        <option value="Afrique">Afrique</option>
+        <option value="Amérique">Amérique</option>
+      </select>
+    </label>
+    <button class="btn" id="applyFilter">Appliquer</button>
+  </div>
+
+  <!-- 模式切换 -->
+  <div class="tabs">
+    <div class="tab active" data-target="modeA">① 配对拖拽</div>
+    <div class="tab" data-target="modeB">② 听音找词</div>
+  </div>
+
+  <!-- 模式A：配对拖拽 -->
+  <section id="modeA">
+    <div class="toolbar">
+      <button class="btn" id="shuffleBtn">🎲 随机打乱（国家列）</button>
+      <div id="scoreA">Score: 0 / <span id="totalA">0</span>（错误 <span id="wrongA">0</span>，准确率 <span id="accA">0%</span>）</div>
+      <span class="pill" id="matchRegion">Région : Tous les continents</span>
+      <button class="btn" id="resetA">🔄 重新开始</button>
+    </div>
+    <div class="container">
+      <div class="list" id="pays"><h2>🏳️‍🌈 Pays（国家）</h2></div>
+      <div class="list" id="nationalites"><h2>👩‍🎓 Nationalités（国籍）</h2></div>
+    </div>
+  </section>
+
+  <!-- 模式B：听音找词 -->
+  <section id="modeB">
+    <div class="quiz-card">
+      <div class="rowmeta">
+        <label class="switch"><input type="checkbox" id="askNat" /> <span>读国籍 ➜ 选国家（默认：读国家 ➜ 选国籍）</span></label>
+        <label class="switch"><input type="checkbox" id="fourChoices" checked /> <span>4 选 1（关掉为 6 选 1）</span></label>
+        <label>题量：<input type="number" id="qCount" value="10" min="5" max="40" /></label>
+      </div>
+      <div style="text-align:center">
+        <button class="btn" id="startQuiz">▶️ 开始抽测</button>
+        <button class="btn" id="replay">🔊 再读一遍</button>
+      </div>
+      <div id="qInfo" class="rowmeta"></div>
+      <div class="choices" id="choices"></div>
+      <div class="rowmeta">
+        <span id="progress">进度：0 / 0　分数：0（错误 0，准确率 0%）</span>
+        <span class="pill" id="quizRegion">Région : Tous les continents</span>
+      </div>
+    </div>
+  </section>
+
+<script>
+/* ========= 数据：含国旗 flag、中文名、扩充的非洲/亚洲 ========= */
+const ALL_DATA = [
+  // Europe
+  {continent:"Europe", flag:"🇩🇪", country:"l’Allemagne",     cnCountry:"德国",     nat:"allemand(e)",   cnNat:"德国的/德国人"},
+  {continent:"Europe", flag:"🇬🇧", country:"l’Angleterre",    cnCountry:"英国",     nat:"anglais(e)",    cnNat:"英国的/英国人"},
+  {continent:"Europe", flag:"🇧🇪", country:"la Belgique",     cnCountry:"比利时",   nat:"belge",         cnNat:"比利时的/比利时人"},
+  {continent:"Europe", flag:"🇪🇸", country:"l’Espagne",       cnCountry:"西班牙",   nat:"espagnol(e)",   cnNat:"西班牙的/西班牙人"},
+  {continent:"Europe", flag:"🇫🇷", country:"la France",       cnCountry:"法国",     nat:"français(e)",   cnNat:"法国的/法国人"},
+  {continent:"Europe", flag:"🇮🇹", country:"l’Italie",        cnCountry:"意大利",   nat:"italien(ne)",   cnNat:"意大利的/意大利人"},
+  {continent:"Europe", flag:"🇳🇱", country:"les Pays-Bas",    cnCountry:"荷兰",     nat:"hollandais(e)", cnNat:"荷兰的/荷兰人"},
+  {continent:"Europe", flag:"🇵🇱", country:"la Pologne",      cnCountry:"波兰",     nat:"polonais(e)",   cnNat:"波兰的/波兰人"},
+  {continent:"Europe", flag:"🇷🇺", country:"la Russie",       cnCountry:"俄罗斯",   nat:"russe",         cnNat:"俄罗斯的/俄罗斯人"},
+  {continent:"Europe", flag:"🇨🇭", country:"la Suisse",       cnCountry:"瑞士",     nat:"suisse",        cnNat:"瑞士的/瑞士人"},
+
+  // Asie（含新增：泰国、越南、柬埔寨）
+  {continent:"Asie",   flag:"🇨🇳", country:"la Chine",        cnCountry:"中国",     nat:"chinois(e)",     cnNat:"中国的/中国人"},
+  {continent:"Asie",   flag:"🇰🇷", country:"la Corée du Sud", cnCountry:"韩国",     nat:"coréen(ne)",     cnNat:"韩国的/韩国人"},
+  {continent:"Asie",   flag:"🇯🇵", country:"le Japon",        cnCountry:"日本",     nat:"japonais(e)",    cnNat:"日本的/日本人"},
+  {continent:"Asie",   flag:"🇵🇭", country:"les Philippines", cnCountry:"菲律宾",   nat:"philippin(e)",   cnNat:"菲律宾的/菲律宾人"},
+  {continent:"Asie",   flag:"🇹🇭", country:"la Thaïlande",    cnCountry:"泰国",     nat:"thaïlandais(e)", cnNat:"泰国的/泰国人"},
+  {continent:"Asie",   flag:"🇻🇳", country:"le Viêt Nam",     cnCountry:"越南",     nat:"vietnamien(ne)", cnNat:"越南的/越南人"},
+  {continent:"Asie",   flag:"🇰🇭", country:"le Cambodge",     cnCountry:"柬埔寨",   nat:"cambodgien(ne)", cnNat:"柬埔寨的/柬埔寨人"},
+
+  // Afrique（扩充法语国家）
+  {continent:"Afrique",flag:"🇩🇿", country:"l’Algérie",       cnCountry:"阿尔及利亚", nat:"algérien(ne)",  cnNat:"阿尔及利亚的/阿尔及利亚人"},
+  {continent:"Afrique",flag:"🇲🇦", country:"le Maroc",        cnCountry:"摩洛哥",     nat:"marocain(e)",   cnNat:"摩洛哥的/摩洛哥人"},
+  {continent:"Afrique",flag:"🇹🇳", country:"la Tunisie",      cnCountry:"突尼斯",     nat:"tunisien(ne)",  cnNat:"突尼斯的/突尼斯人"},
+  {continent:"Afrique",flag:"🇸🇳", country:"le Sénégal",      cnCountry:"塞内加尔",   nat:"sénégalais(e)", cnNat:"塞内加尔的/塞内加尔人"},
+  {continent:"Afrique",flag:"🇨🇮", country:"la Côte d’Ivoire",cnCountry:"科特迪瓦",   nat:"ivoirien(ne)",  cnNat:"科特迪瓦的/科特迪瓦人"},
+  {continent:"Afrique",flag:"🇨🇲", country:"le Cameroun",     cnCountry:"喀麦隆",     nat:"camerounais(e)",cnNat:"喀麦隆的/喀麦隆人"},
+  {continent:"Afrique",flag:"🇨🇬", country:"le Congo",        cnCountry:"刚果",       nat:"congolais(e)",  cnNat:"刚果的/刚果人"},
+  {continent:"Afrique",flag:"🇬🇦", country:"le Gabon",        cnCountry:"加蓬",       nat:"gabonais(e)",   cnNat:"加蓬的/加蓬人"},
+
+  // Amérique
+  {continent:"Amérique",flag:"🇺🇸", country:"les États-Unis", cnCountry:"美国",     nat:"américain(e)",   cnNat:"美国的/美国人"},
+  {continent:"Amérique",flag:"🇧🇷", country:"le Brésil",      cnCountry:"巴西",     nat:"brésilien(ne)",  cnNat:"巴西的/巴西人"},
+  {continent:"Amérique",flag:"🇲🇽", country:"le Mexique",     cnCountry:"墨西哥",   nat:"mexicain(e)",    cnNat:"墨西哥的/墨西哥人"}
+];
+
+/* ========= 工具：地区显示 & 语音 & 阴/阳性完整读法 ========= */
+function displayRegion(code){ return code==='all' ? 'Tous les continents' : code; }
+
+function speak(text, lang='fr-FR'){
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.95; u.pitch = 1;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v=>/fr/i.test(v.lang)) || vs[0];
+    if(v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }catch(e){ console.warn('Speech not supported.'); }
+}
+// “italien(ne)”→“italien, italienne”；“hollandais(e)”→“hollandais, hollandaise”
+function natGenderTTS(nat){
+  if(/\(ne\)$/.test(nat)){ const m=nat.replace('(ne)',''); return `${m}, ${m}ne`; }
+  if(/\(se\)$/.test(nat)){ const m=nat.replace('(se)',''); return `${m}, ${m}se`; }
+  if(/\(e\)$/.test(nat)){ const m=nat.replace('(e)',''); return `${m}, ${m}e`; }
+  return nat; // belge / suisse / russe
+}
+
+/* ========= 过滤 ========= */
+let CURRENT_REGION='all';
+function filteredData(){ return CURRENT_REGION==='all' ? ALL_DATA.slice() : ALL_DATA.filter(d=>d.continent===CURRENT_REGION); }
+
+/* ========= 配对模式：彩色大洲分块 + 计分含错误 ========= */
+const paysBox=document.getElementById('pays');
+const natBox=document.getElementById('nationalites');
+let correctA=0, wrongA=0;
+
+function buildModeA(){
+  const DATA = filteredData();
+  paysBox.innerHTML = '<h2>🏳️‍🌈 Pays（国家）</h2>';
+  natBox.innerHTML  = '<h2>👩‍🎓 Nationalités（国籍）</h2>';
+  correctA=0; wrongA=0;
+
+  // 按大洲分组
+  const groups = {};
+  DATA.forEach(d => { (groups[d.continent]||(groups[d.continent]=[])).push(d); });
+  const order = ['Europe','Asie','Afrique','Amérique'];
+  order.forEach(cont => {
+    if(!groups[cont]) return;
+    // 头条
+    const headL = document.createElement('div'); headL.className = `continent-title ${cont}`; headL.textContent = cont;
+    const headR = document.createElement('div'); headR.className = `continent-title ${cont}`; headR.textContent = cont;
+    paysBox.appendChild(headL); natBox.appendChild(headR);
+
+    // 列表
+    groups[cont].forEach(d=>{
+      // 国家列
+      const row = document.createElement('div'); row.className='row';
+      const b1 = document.createElement('button'); b1.className='speak'; b1.textContent='🔊'; b1.onclick=()=>speak(d.country);
+      const it = document.createElement('div'); it.className='item'; it.draggable=true; it.dataset.match=d.nat;
+      it.innerHTML = `${d.flag} ${d.country}<span class="cn">（${d.cnCountry}）</span>`;
+      row.append(b1,it); paysBox.appendChild(row);
+      it.addEventListener('dragstart', e=>e.dataTransfer.setData('text', d.nat));
+
+      // 国籍列
+      const row2 = document.createElement('div'); row2.className='row';
+      const b2 = document.createElement('button'); b2.className='speak'; b2.textContent='🔊'; b2.onclick=()=>speak(natGenderTTS(d.nat));
+      const dz = document.createElement('div'); dz.className='dropzone'; dz.dataset.match=d.nat;
+      dz.innerHTML = `<span class="label">${d.nat}</span><span class="cn">（${d.cnNat}）</span>`;
+      row2.append(b2,dz); natBox.appendChild(row2);
+      dz.addEventListener('dragover', e=>e.preventDefault());
+      dz.addEventListener('drop', e=>{
+        e.preventDefault();
+        if(dz.classList.contains('correct')) return;
+        const t = e.dataTransfer.getData('text');
+        if(t === dz.dataset.match){
+          dz.classList.add('correct');
+          dz.querySelector('.label').textContent += ' ✅';
+          correctA++;
+        }else{
+          wrongA++;
+          dz.classList.add('wrong'); setTimeout(()=>dz.classList.remove('wrong'),600);
+        }
+        updateScoreA();
+      });
+    });
+  });
+
+  document.getElementById('totalA').textContent = document.querySelectorAll('.dropzone').length;
+  document.getElementById('matchRegion').textContent = 'Région : ' + displayRegion(CURRENT_REGION);
+  updateScoreA();
+}
+function updateScoreA(){
+  const total = document.querySelectorAll('.dropzone').length;
+  const acc = (correctA+wrongA) ? Math.round(100*correctA/(correctA+wrongA)) : 0;
+  document.getElementById('scoreA').innerHTML =
+    `Score: ${correctA} / <span id="totalA">${total}</span>（错误 <span id="wrongA">${wrongA}</span>，准确率 <span id="accA">${acc}%</span>）`;
+}
+buildModeA();
+
+/* ========= 控件：中文提示 / 打乱 / 重置 / 筛选 ========= */
+const toggleCN=document.getElementById('toggleCN');
+toggleCN.addEventListener('change',()=>{
+  const show=toggleCN.checked;
+  document.querySelectorAll('.cn').forEach(el=>el.style.display=show?'inline':'none');
+});
+// 只打乱“国家列”的 .row（不会动彩色大洲标题）
+document.getElementById('shuffleBtn').addEventListener('click', ()=>{
+  const rows = Array.from(paysBox.querySelectorAll(':scope > .row'));
+  for(let i=rows.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [rows[i],rows[j]]=[rows[j],rows[i]]; }
+  rows.forEach(r=>paysBox.appendChild(r));
+});
+document.getElementById('resetA').addEventListener('click', buildModeA);
+
+document.getElementById('applyFilter').addEventListener('click', ()=>{
+  CURRENT_REGION = document.getElementById('regionFilter').value;
+  buildModeA(); syncQuizRegion();
+});
+
+/* ========= 模式切换 ========= */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const target=t.dataset.target;
+    document.getElementById('modeA').style.display = target==='modeA'?'block':'none';
+    document.getElementById('modeB').style.display = target==='modeB'?'block':'none';
+  });
+});
+
+/* ========= 听音找词：单次作答 + 选国家时显示国旗 + 完整性别发音 ========= */
+const askNat=document.getElementById('askNat');
+const fourChoices=document.getElementById('fourChoices');
+const qCount=document.getElementById('qCount');
+const startQuizBtn=document.getElementById('startQuiz');
+const replayBtn=document.getElementById('replay');
+const choicesBox=document.getElementById('choices');
+const qInfo=document.getElementById('qInfo');
+const progress=document.getElementById('progress');
+const quizRegion=document.getElementById('quizRegion');
+
+let QUIZ_DATA=[], quizList=[], qIndex=0, scoreQ=0, wrongQ=0, currentPromptText='', answered=false;
+
+function syncQuizRegion(){ quizRegion.textContent = 'Région : ' + displayRegion(CURRENT_REGION); }
+syncQuizRegion();
+
+function startQuiz(){
+  QUIZ_DATA = filteredData();
+  const total = Math.min(Math.max(parseInt(qCount.value || 10),5), Math.min(40, QUIZ_DATA.length));
+  quizList = QUIZ_DATA.slice().sort(()=>Math.random()-0.5).slice(0,total);
+  qIndex=0; scoreQ=0; wrongQ=0;
+  nextQuestion();
+}
+function nextQuestion(){
+  const d = quizList[qIndex];
+  if(!d){ finishQuiz(); return; }
+  const readCountry = !askNat.checked; // true: 读国家→选国籍；false: 读国籍→选国家
+  currentPromptText = readCountry ? d.country : natGenderTTS(d.nat);
+  speak(currentPromptText);
+  qInfo.textContent = readCountry ? '听音：这是哪个国籍？（一次作答）' : '听音：这是哪个国家？（一次作答）';
+
+  const nChoices = fourChoices.checked ? 4 : 6;
+  const pool = QUIZ_DATA.slice().sort(()=>Math.random()-0.5).slice(0,nChoices-1).concat([d]).sort(()=>Math.random()-0.5);
+  choicesBox.innerHTML=''; answered=false;
+
+  pool.forEach(opt=>{
+    const btn=document.createElement('div'); btn.className='choice';
+    btn.innerHTML = readCountry
+      ? `${opt.nat}<span class="cn">${toggleCN.checked?`（${opt.cnNat}）`:''}</span>`
+      : `${opt.flag} ${opt.country}<span class="cn">${toggleCN.checked?`（${opt.cnCountry}）`:''}</span>`;
+    btn.addEventListener('click', ()=>{
+      if(answered) return; answered=true;
+      const correct = readCountry ? opt.nat===d.nat : opt.country===d.country;
+      btn.classList.add(correct?'correct':'wrong');
+      if(correct) scoreQ++; else wrongQ++;
+      updateProgress();
+      setTimeout(()=>{ qIndex++; nextQuestion(); }, 460);
+    });
+    choicesBox.appendChild(btn);
+  });
+  updateProgress();
+}
+function updateProgress(){
+  const total = quizList.length || 0;
+  const acc = (scoreQ+wrongQ)? Math.round(100*scoreQ/(scoreQ+wrongQ)) : 0;
+  progress.textContent = `进度：${Math.min(qIndex,total)} / ${total}　分数：${scoreQ}（错误 ${wrongQ}，准确率 ${acc}%）`;
+}
+function finishQuiz(){
+  qInfo.textContent='✅ 已完成！';
+  choicesBox.innerHTML='';
+  updateProgress();
+}
+
+startQuizBtn.addEventListener('click', startQuiz);
+replayBtn.addEventListener('click', ()=>speak(currentPromptText));
+
+/* 初始：隐藏中文提示 */
+toggleCN.checked=false;
+</script>
+</body>
+</html>
